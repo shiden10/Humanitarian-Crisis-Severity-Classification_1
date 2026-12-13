@@ -37,7 +37,7 @@ This project aims to classify humanitarian crisis severity using machine learnin
 - [x] Data Collection
 - [x] Data Understanding
 - [x] Data Preprocessing
-- [ ] Exploratory Data Analysis
+- [x] Exploratory Data Analysis
 - [ ] Feature Engineering
 - [ ] Model Training
 - [ ] Model Evaluation
