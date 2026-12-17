@@ -17,7 +17,7 @@ This project aims to classify humanitarian crisis severity using machine learnin
 
 ## Machine Learning Algorithms
 - Logistic Regression
-- K-Nearest Neighbors
+- SVM
 - Decision Tree Classifier
 - Random Forest Classifier
 
@@ -30,8 +30,7 @@ This project aims to classify humanitarian crisis severity using machine learnin
 - Visual Studio Code
 - Git and GitHub
 - Streamlit
-- AWS EC2
-- PuTTY and WinSCP
+
 
 ## Project Status
 - [x] Data Collection
@@ -41,10 +40,10 @@ This project aims to classify humanitarian crisis severity using machine learnin
 - [x] Feature Engineering
 - [x] Model Training
 - [x] Model Evaluation
-- [ ] Application Development
-- [ ] Cloud Deployment
+- [x] Application Development
+
 
 ## Author
 Shiden Binto
 
-**Project Status:** Under Development
+**Project Status:** Completed Version 1.0
