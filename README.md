@@ -41,6 +41,7 @@ This project aims to classify humanitarian crisis severity using machine learnin
 - [x] Model Training
 - [x] Model Evaluation
 - [x] Application Development
+- [ ] AWS Deployement
 
 
 ## Author
