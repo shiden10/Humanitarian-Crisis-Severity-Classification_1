@@ -2,6 +2,10 @@
 import streamlit as st
 import pandas as pd
 import joblib
+import numpy as np
+import shap
+import matplotlib.pyplot as plt
+import altair as alt
 from pathlib import Path
 
 # Page configuration
@@ -53,6 +57,54 @@ train_data = pd.read_csv(
 
 # Extract features in the correct model order
 features = list(model.feature_names_in_)
+
+# Load Explainable AI resources
+
+xai_dir = Path(__file__).resolve().parent / "XAI"
+
+@st.cache_data
+def load_xai_data():
+
+    permutation_df = pd.read_csv(
+        xai_dir / "permutation_importance.csv"
+    )
+
+    shap_importance_df = pd.read_csv(
+        xai_dir / "shap_importance.csv"
+    )
+
+    background = pd.read_csv(
+        xai_dir / "shap_background.csv"
+    )
+
+    return permutation_df, shap_importance_df, background
+
+
+permutation_df, shap_importance_df, background = load_xai_data()
+
+background = background[features]
+
+# Initialize SHAP explainer
+
+@st.cache_resource
+def load_shap_explainer():
+
+    def predict_scores(data):
+
+        data = pd.DataFrame(
+            data,
+            columns=features
+        )
+
+        return model.decision_function(data)
+
+    return shap.KernelExplainer(
+        predict_scores,
+        background
+    )
+
+
+explainer = load_shap_explainer()
 
 st.divider()
 
@@ -141,7 +193,45 @@ if submitted:
         horizontal=True,
         color="#0D9488"
     )
+    # Local Explainable AI
+    st.divider()
 
+    st.subheader("Explainable AI - Prediction Explanation")
+
+    st.write(
+        "Understand how each humanitarian indicator "
+        "contributed to the predicted severity."
+    )
+
+    with st.spinner("Generating SHAP explanation..."):
+
+        shap_values = explainer.shap_values(input_df)
+
+        class_index = list(model.classes_).index(prediction)
+
+        explanation = shap.Explanation(
+            values=shap_values[0, :, class_index],
+            base_values=explainer.expected_value[class_index],
+            data=input_df.iloc[0].values,
+            feature_names=features
+        )
+
+        shap.plots.waterfall(
+            explanation,
+            show=False
+        )
+
+        fig = plt.gcf()
+
+        st.pyplot(fig)
+
+        plt.close(fig)
+
+    st.caption(
+        "Red indicates a positive contribution and blue "
+        "indicates a negative contribution to the predicted "
+        "class decision score. SHAP values are not probabilities."
+    )
 
     # Downloadable assessment report
     st.subheader("Export Assessment")
@@ -299,11 +389,88 @@ st.info(
 
 
 st.divider()
+# Global Explainable AI
+
+st.divider()
+
+st.header("Global Explainable AI")
+
+st.write(
+    "Understand the overall influence of humanitarian "
+    "indicators on the SVM classification model."
+)
+
+col1, col2 = st.columns(2)
+
+with col1:
+
+    st.subheader("Permutation Feature Importance")
+
+    permutation_chart = alt.Chart(
+        permutation_df
+    ).mark_bar(color="#0D9488").encode(
+        x=alt.X(
+            "Importance:Q",
+            title="Mean Decrease in Macro F1"
+        ),
+        y=alt.Y(
+            "Feature:N",
+            sort="-x",
+            title=None
+        ),
+        tooltip=["Feature", "Importance", "Std"]
+    ).properties(height=350)
+
+    st.altair_chart(
+        permutation_chart,
+        use_container_width=True
+    )
+
+    st.caption(
+        "Measures the decrease in model performance "
+        "when each indicator is randomly shuffled."
+    )
+
+with col2:
+
+    st.subheader("Global SHAP Feature Importance")
+
+    shap_chart = alt.Chart(
+        shap_importance_df
+    ).mark_bar(color="#9333EA").encode(
+        x=alt.X(
+            "Mean Absolute SHAP:Q",
+            title="Mean Absolute SHAP Value"
+        ),
+        y=alt.Y(
+            "Feature:N",
+            sort="-x",
+            title=None
+        ),
+        tooltip=["Feature", "Mean Absolute SHAP"]
+    ).properties(height=350)
+
+    st.altair_chart(
+        shap_chart,
+        use_container_width=True
+    )
+
+    st.caption(
+        "Measures average absolute feature contributions "
+        "across test observations and severity classes."
+    )
+
+st.info(
+    "Feature importance explains model behaviour, "
+    "not causal relationships between humanitarian indicators."
+)
+
+st.divider()
+
 
 st.caption(
     "Research prototype for severity classification. "
     "Not a crisis forecasting or operational decision tool."
 )
-
 st.caption("Developed by Shiden Binto | Project Geneva")
 
